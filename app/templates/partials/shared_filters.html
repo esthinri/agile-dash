@@ -1,0 +1,108 @@
+<section class="card filter-card">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.css" />
+  <form method="get" class="filters-two-rows" id="{{ filter_form_id | default('shared-filters-form') }}">
+    <div class="filters-row filters-row-primary">
+      <label>
+        Team
+        <select name="team" onchange="this.form.submit()">
+          {% for team in available_teams %}
+            <option value="{{ team }}" {% if team == selected_team %}selected{% endif %}>{{ team }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label>
+        Projeto
+        <select name="project" onchange="this.form.submit()">
+          {% for project in projects %}
+            <option value="{{ project.name }}" {% if project.name == selected_project %}selected{% endif %}>{{ project.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label>
+        Board
+        <select name="board">
+          {% for board in boards %}
+            <option value="{{ board.key }}" {% if board.key == selected_board_key %}selected{% endif %}>{{ board.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+
+    <div class="filters-row filters-row-secondary">
+      <label>
+        Tipos de Item
+        <select name="types" multiple class="multi-select js-multi-dropdown">
+          {% for item_type in available_types %}
+            <option value="{{ item_type }}" {% if item_type in selected_types %}selected{% endif %}>{{ item_type }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label>
+        Estados
+        <select name="states" multiple class="multi-select js-multi-dropdown">
+          {% for state in available_states %}
+            <option value="{{ state }}" {% if state in selected_states %}selected{% endif %}>{{ state }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label>
+        Colunas Visiveis
+        <select name="aging_columns" multiple class="multi-select js-multi-dropdown">
+          {% for column in available_aging_columns %}
+            <option value="{{ column }}" {% if column in selected_aging_columns %}selected{% endif %}>{{ column }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+
+    <div class="filters-row filters-row-tertiary">
+      <label>
+        De
+        <input type="date" name="from" value="{{ from_dt.strftime('%Y-%m-%d') if from_dt else '' }}" />
+      </label>
+
+      <label>
+        Ate
+        <input type="date" name="to" value="{{ to_dt.strftime('%Y-%m-%d') if to_dt else '' }}" />
+      </label>
+
+      <div class="filter-actions">
+        <button class="btn-primary" type="submit">Atualizar</button>
+        {% if clear_filters_url %}
+          <a class="btn-secondary" href="{{ clear_filters_url }}">Limpar Filtros</a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+
+  {% if preset_urls %}
+    <div class="preset-row">
+      <span>Presets rapidos:</span>
+      <a href="{{ preset_urls['30'] }}">Ultimos 30 dias</a>
+      <a href="{{ preset_urls['60'] }}">Ultimos 60 dias</a>
+      <a href="{{ preset_urls['90'] }}">Ultimos 90 dias</a>
+    </div>
+  {% endif %}
+
+  <p class="filter-tip">Dica: use Ctrl/Cmd + clique para selecionar mais de uma opcao.</p>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+<script>
+  document.querySelectorAll(".js-multi-dropdown").forEach((select) => {
+    if (select.tomselect) {
+      return;
+    }
+    new TomSelect(select, {
+      plugins: ["remove_button"],
+      hideSelected: true,
+      closeAfterSelect: false,
+      allowEmptyOption: true,
+      placeholder: "Selecione uma ou mais opcoes",
+    });
+  });
+</script>

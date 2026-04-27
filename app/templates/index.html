@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Login | Agile Pulse{% endblock %}
+{% block content %}
+<section class="card hero">
+  <div class="auth-grid">
+    <p><a class="btn-primary" href="{{ url_for('routes.login') }}">Entrar com Google</a></p>
+    
+    <p>
+    <form class="admin-login" method="post" action="{{ url_for('routes.admin_login') }}">
+      <h2>Acesso Admin</h2>
+      <label>
+        Usuario
+        <input type="text" name="username" value="{{ admin_username }}" autocomplete="username" />
+      </label>
+      <label>
+        Senha
+        <input type="password" name="password" placeholder="password" autocomplete="current-password" />
+      </label>
+      <button class="btn-secondary" type="submit">Entrar</button>
+    </form>
+    </p>
+  </div>
+</section>
+{% endblock %}

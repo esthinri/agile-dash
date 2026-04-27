@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}Tempo por Coluna | Agile Pulse{% endblock %}
+{% block content %}
+<section class="header-row">
+  <div>
+    <h1>Tempo por Coluna</h1>
+    <p>
+      Projeto: <strong>{{ selected_project }}</strong> | Team: <strong>{{ selected_team }}</strong> | Board: <strong>{{ selected_board_key }}</strong>
+    </p>
+  </div>
+</section>
+
+{% set filter_form_id = 'column-details-filters-form' %}
+{% include 'partials/shared_filters.html' %}
+
+<section class="card">
+  <h2>Resumo das colunas selecionadas</h2>
+  <div class="summary-grid">
+    <div><strong>Itens:</strong> {{ aging_summary.count }}</div>
+    <div><strong>Cycle time medio:</strong> {{ aging_summary.average_cycle_days }} dias</div>
+    <div><strong>Aging medio:</strong> {{ aging_summary.average_age_days }} dias</div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Lista de Tempo por Coluna</h2>
+  <p class="filter-tip">
+    Exibindo as colunas: <strong>{{ selected_aging_columns | join(', ') if selected_aging_columns else 'todas' }}</strong>
+  </p>
+  <p class="filter-tip">
+    Itens em <strong>Em Produção</strong> ou com estado <strong>Cancelado</strong> aparecem como finalizados e nao entram no cycle time.
+  </p>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Titulo</th>
+          <th>Tipo</th>
+          <th>Estado Atual</th>
+          <th>Coluna Atual</th>
+          <th>Aging Atual</th>
+          {% for col in selected_aging_columns %}
+            <th>{{ col }}</th>
+          {% endfor %}
+          <th>Cycle Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in metrics['items'] %}
+          {% if not selected_aging_columns or item.current_column in selected_aging_columns %}
+            <tr class="{% if item.cycle_time_excluded %}excluded-row{% endif %}">
+              <td>#{{ item.id }}</td>
+              <td>{{ item.title }}</td>
+              <td>{{ item.type }}</td>
+              <td>{{ item.state }}</td>
+              <td>{{ item.current_column or '-' }}</td>
+              <td>{{ item.current_age_days }}</td>
+              {% for col in selected_aging_columns %}
+                <td>{{ item.column_days.get(col, 0) }}</td>
+              {% endfor %}
+              <td>
+                {% if item.cycle_time_excluded %}
+                  <span class="excluded-badge">Excluido</span>
+                {% else %}
+                  {{ item.cycle_time_days }}
+                {% endif %}
+              </td>
+            </tr>
+          {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% endblock %}

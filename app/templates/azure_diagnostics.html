@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+{% block title %}Diagnostico Azure | Agile Pulse{% endblock %}
+{% block content %}
+<section class="card hero">
+  <h1>Diagnostico Azure DevOps</h1>
+  <p>
+    Essa tela mostra os totais retornados pela API antes do dashboard consolidar os dados.
+  </p>
+  <div class="preset-row">
+    <a href="{{ dashboard_url }}">Ir para o dashboard</a>
+    {% if clear_filters_url %}
+      <a href="{{ clear_filters_url }}">Limpar filtros</a>
+    {% endif %}
+  </div>
+</section>
+
+<section class="cards-grid">
+  <article class="card metric">
+    <h3>Projects</h3>
+    <div class="value">{{ diagnostics.projects_count }}</div>
+  </article>
+  <article class="card metric">
+    <h3>Teams no projeto</h3>
+    <div class="value">{{ diagnostics.project_teams_count }}</div>
+  </article>
+  <article class="card metric">
+    <h3>Boards no projeto</h3>
+    <div class="value">{{ diagnostics.project_boards_count }}</div>
+  </article>
+  <article class="card metric">
+    <h3>Boards do team</h3>
+    <div class="value">{{ diagnostics.selected_team_boards | default(0) }}</div>
+  </article>
+  <article class="card metric">
+    <h3>Colunas do board</h3>
+    <div class="value">{{ diagnostics.board_columns_count }}</div>
+  </article>
+  <article class="card metric">
+    <h3>Work items</h3>
+    <div class="value">{{ diagnostics.work_items_count }}</div>
+  </article>
+  <article class="card metric">
+    <h3>Revisions lidas</h3>
+    <div class="value">{{ diagnostics.revisions_count }}</div>
+  </article>
+</section>
+
+<section class="card">
+  <h2>Sanity Check</h2>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Etapa</th>
+          <th>Status</th>
+          <th>Quantidade</th>
+          <th>Detalhes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for check in diagnostics.sanity_checks %}
+          <tr>
+            <td>{{ check.step }}</td>
+            <td>{{ check.status }}</td>
+            <td>{{ check.count if check.count is not none else '-' }}</td>
+            <td>{{ check.details or '-' }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Filtro atual</h2>
+  <div class="diagnostic-grid">
+    <div><strong>Projeto:</strong> {{ diagnostics.selected_project or 'nenhum' }}</div>
+    <div><strong>Team:</strong> {{ diagnostics.selected_team or 'nenhum' }}</div>
+    <div><strong>Board:</strong> {{ diagnostics.selected_board_key or 'nenhum' }}</div>
+    <div><strong>Tipos:</strong> {{ diagnostics.selected_types | join(', ') if diagnostics.selected_types else 'padrao' }}</div>
+    <div><strong>Estados:</strong> {{ diagnostics.selected_states | join(', ') if diagnostics.selected_states else 'todos' }}</div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Projects retornados</h2>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Nome</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for project_name in diagnostics.project_names %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ project_name }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% if diagnostics.selected_team_board_labels %}
+<section class="card">
+  <h2>Boards do team selecionado</h2>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Board</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for board_label in diagnostics.selected_team_board_labels %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ board_label }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if diagnostics.board_columns %}
+<section class="card">
+  <h2>Colunas do board</h2>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Nome</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for column_name in diagnostics.board_columns %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ column_name }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if diagnostics.work_item_ids %}
+<section class="card">
+  <h2>Amostra de Work Item IDs</h2>
+  <p>Mostrando os primeiros 25 IDs retornados pela WIQL.</p>
+  <p class="sample-ids">{{ diagnostics.work_item_ids | join(', ') }}</p>
+</section>
+{% endif %}
+{% endblock %}

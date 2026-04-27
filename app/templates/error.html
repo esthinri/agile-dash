@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}Erro | Agile Pulse{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>{{ title }}</h2>
+  <p>{{ message }}</p>
+  <a class="btn-secondary" href="{{ url_for('routes.index') }}">Voltar</a>
+</section>
+{% endblock %}

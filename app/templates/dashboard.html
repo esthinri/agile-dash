@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard | Agile Pulse{% endblock %}
+{% block content %}
+<section class="card hero">
+  <div class="header-row">
+    <div>
+      <h1>Metricas Ageis</h1>
+      <p>
+        Usuario: <strong>{{ user.name }}</strong> ({{ user.email }})
+      </p>
+    </div>
+    <div class="preset-row">
+      <a href="{{ url_for('routes.azure_diagnostics', project=selected_project, team=selected_team, board=selected_board_key, from=from_date, to=to_date, types=selected_types, states=selected_states, aging_columns=selected_aging_columns) }}">Ver diagnostico Azure</a>
+    </div>
+  </div>
+</section>
+
+{% set filter_form_id = 'dashboard-filters-form' %}
+{% include 'partials/shared_filters.html' %}
+
+{% if metrics %}
+<section class="cards-grid">
+  <article class="card metric metric-total">
+    <div class="metric-head">
+      <span class="metric-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" role="img"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
+      </span>
+      <h3>Total de Itens</h3>
+    </div>
+    <div class="value">{{ metrics.total_items }}</div>
+  </article>
+  <article class="card metric metric-done">
+    <div class="metric-head">
+      <span class="metric-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" role="img"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>
+      </span>
+      <h3>Concluidos</h3>
+    </div>
+    <div class="value">{{ metrics.completed_items }}</div>
+  </article>
+  <article class="card metric metric-average">
+    <div class="metric-head">
+      <span class="metric-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" role="img"><path d="M12 1a11 11 0 1 0 11 11A11 11 0 0 0 12 1m1 11.4 4.1 2.4-.8 1.4L11 13V6h2Z"/></svg>
+      </span>
+      <h3>Cycle Time Medio</h3>
+    </div>
+    <div class="value">{{ metrics.average_cycle_days }} dias</div>
+  </article>
+  <article class="card metric metric-median">
+    <div class="metric-head">
+      <span class="metric-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" role="img"><path d="M4 18h16v2H4zm2-3 4-4 3 3 5-6 1.6 1.2-6.4 7.8-3-3-2.6 2.6z"/></svg>
+      </span>
+      <h3>Cycle Time Mediano</h3>
+    </div>
+    <div class="value">{{ metrics.median_cycle_days }} dias</div>
+  </article>
+  <article class="card metric metric-total">
+    <div class="metric-head">
+      <span class="metric-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" role="img"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
+      </span>
+      <h3>Conversão no Periodo</h3>
+    </div>
+    <div class="value">{% if metrics and metrics.total_items > 0 %}
+            {{ ((metrics.completed_items / metrics.total_items) * 100) | round(1) }}%
+          {% else %}
+            -
+          {% endif %}</div>
+  </article>
+</section>
+
+<section class="charts-grid">
+  <article class="card">
+    <h2>Throughput Semanal</h2>
+    <div id="chart-throughput" class="plot"></div>
+  </article>
+
+  <article class="card">
+    <h2>Aging Medio por Coluna</h2>
+    <div class="preset-row">
+      <a href="{{ url_for('routes.column_time_details', project=selected_project, team=selected_team, board=selected_board_key, from=from_date, to=to_date, types=selected_types, states=selected_states, aging_columns=selected_aging_columns) }}">Abrir lista de Tempo por Coluna</a>
+    </div>
+    <div id="chart-aging" class="plot"></div>
+  </article>
+
+  <article class="card chart-wide">
+    <h2>Tendencia de Cycle Time por Mes</h2>
+    <div id="chart-cycle-trend" class="plot"></div>
+  </article>
+</section>
+
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script id="chart-data-json" type="application/json">{{ metrics.charts | tojson }}</script>
+<script id="aging-data-json" type="application/json">{{ filtered_column_aging | tojson }}</script>
+<script>
+  const chartData = JSON.parse(document.getElementById("chart-data-json").textContent || "{}");
+  const agingRows = JSON.parse(document.getElementById("aging-data-json").textContent || "[]");
+
+  const throughputX = chartData.weekly_throughput.map((row) => row.week);
+  const throughputY = chartData.weekly_throughput.map((row) => row.count);
+
+  Plotly.newPlot(
+    "chart-throughput",
+    [
+      {
+        x: throughputX,
+        y: throughputY,
+        type: "bar",
+        marker: { color: "#016563" },
+        name: "Itens concluidos",
+      },
+    ],
+    {
+      margin: { t: 20, r: 12, b: 50, l: 46 },
+      paper_bgcolor: "rgba(0,0,0,0)",
+      plot_bgcolor: "rgba(0,0,0,0)",
+      font: { color: "#203549" },
+      xaxis: { title: "Semana (inicio)" },
+      yaxis: { title: "Itens" },
+    },
+    { responsive: true }
+  );
+
+  const agingX = agingRows.map((row) => row.column);
+  const agingY = agingRows.map((row) => row.avg_age_days);
+
+  Plotly.newPlot(
+    "chart-aging",
+    [
+      {
+        x: agingX,
+        y: agingY,
+        type: "bar",
+        marker: { color: "#ec7318" },
+        name: "Aging medio filtrado",
+      },
+    ],
+    {
+      margin: { t: 20, r: 12, b: 60, l: 46 },
+      paper_bgcolor: "rgba(0,0,0,0)",
+      plot_bgcolor: "rgba(0,0,0,0)",
+      font: { color: "#203549" },
+      xaxis: { title: "Coluna" },
+      yaxis: { title: "Dias" },
+    },
+    { responsive: true }
+  );
+
+  const cycleX = chartData.monthly_cycle_trend.map((row) => row.month);
+  const cycleY = chartData.monthly_cycle_trend.map((row) => row.avg_cycle_days);
+  const cycleItems = chartData.monthly_cycle_trend.map((row) => row.items);
+
+  Plotly.newPlot(
+    "chart-cycle-trend",
+    [
+      {
+        x: cycleX,
+        y: cycleY,
+        type: "scatter",
+        mode: "lines+markers",
+        line: { color: "#016563", width: 3 },
+        marker: { size: 8 },
+        customdata: cycleItems,
+        hovertemplate: "Mes: %{x}<br>Cycle time medio: %{y:.2f} dias<br>Itens: %{customdata}<extra></extra>",
+        name: "Cycle time medio",
+      },
+    ],
+    {
+      margin: { t: 20, r: 12, b: 50, l: 46 },
+      paper_bgcolor: "rgba(0,0,0,0)",
+      plot_bgcolor: "rgba(0,0,0,0)",
+      font: { color: "#203549" },
+      xaxis: { title: "Mes" },
+      yaxis: { title: "Dias" },
+    },
+    { responsive: true }
+  );
+</script>
+{% endif %}
+{% endblock %}
